@@ -1,0 +1,36 @@
+name: Save image as artifact
+
+# Escape hatch while the GHCR package is still private: the workflow's own
+# GITHUB_TOKEN can pull it, so this saves the image to a run artifact that a
+# repo-scoped token can download and `docker load` onto a host.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Image tag to save (e.g. 0.15.0)"
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Log in to GHCR
+        run: echo "${{ github.token }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Pull, retag latest, save
+        run: |
+          docker pull ghcr.io/caonyx/open-design:${{ inputs.version }}
+          docker tag ghcr.io/caonyx/open-design:${{ inputs.version }} ghcr.io/caonyx/open-design:latest
+          docker save ghcr.io/caonyx/open-design:${{ inputs.version }} ghcr.io/caonyx/open-design:latest | gzip -1 > image.tar.gz
+          ls -lh image.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-design-image-${{ inputs.version }}
+          path: image.tar.gz
+          retention-days: 1
