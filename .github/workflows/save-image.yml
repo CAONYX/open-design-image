@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   save:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - name: Log in to GHCR
